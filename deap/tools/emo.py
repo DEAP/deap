@@ -4,6 +4,7 @@ from itertools import chain
 import math
 from operator import attrgetter, itemgetter
 import random
+import sys
 
 import numpy
 
@@ -134,9 +135,21 @@ def assignCrowdingDist(individuals):
         crowd.sort(key=lambda element: element[0][i])
         distances[crowd[0][1]] = float("inf")
         distances[crowd[-1][1]] = float("inf")
-        if crowd[-1][0][i] == crowd[0][0][i]:
+        minimum = crowd[0][0][i]
+        maximum = crowd[-1][0][i]
+        if maximum == minimum:
             continue
-        norm = nobj * float(crowd[-1][0][i] - crowd[0][0][i])
+        if (float(maximum) - float(minimum) >= sys.float_info.max / nobj
+                and math.isfinite(minimum) and math.isfinite(maximum)):
+            # Halve before subtracting, then divide by the objective count
+            # after normalizing the gap so neither intermediate can overflow.
+            span = maximum * 0.5 - minimum * 0.5
+            for prev, cur, next in zip(crowd[:-2], crowd[1:-1], crowd[2:]):
+                gap = next[0][i] * 0.5 - prev[0][i] * 0.5
+                distances[cur[1]] += (gap / span) / nobj
+            continue
+
+        norm = nobj * float(maximum - minimum)
         for prev, cur, next in zip(crowd[:-2], crowd[1:-1], crowd[2:]):
             distances[cur[1]] += (next[0][i] - prev[0][i]) / norm
 
