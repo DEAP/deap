@@ -113,6 +113,12 @@ for gen in range(NGEN):
 top10 = tools.selBest(population, k=10)
 ```
 
+Try the existing Moving Peaks benchmark sample, which prints the visible maxima before and after the landscape changes.
+
+Run it now, within your browser:
+
+[![Run now](https://env.now/badges/run-now.svg)](https://env.now/bash+python/gh/DEAP/deap?entrypoint=deap/benchmarks/movingpeaks.py)
+
 ## How to cite DEAP
 
 Authors of scientific papers including results generated using DEAP are encouraged to cite the following paper.
