@@ -96,13 +96,15 @@ def main(seed=None):
         offspring = tools.selTournamentDCD(pop, len(pop))
         offspring = [toolbox.clone(ind) for ind in offspring]
 
-        for ind1, ind2 in zip(offspring[::2], offspring[1::2]):
+        for i in range(1, len(offspring), 2):
             if random.random() <= CXPB:
-                toolbox.mate(ind1, ind2)
+                offspring[i - 1], offspring[i] = toolbox.mate(
+                    offspring[i - 1], offspring[i]
+                )
 
-            toolbox.mutate(ind1)
-            toolbox.mutate(ind2)
-            del ind1.fitness.values, ind2.fitness.values
+            offspring[i - 1], = toolbox.mutate(offspring[i - 1])
+            offspring[i], = toolbox.mutate(offspring[i])
+            del offspring[i - 1].fitness.values, offspring[i].fitness.values
 
         # Evaluate the individuals with an invalid fitness
         invalid_ind = [ind for ind in offspring if not ind.fitness.valid]
