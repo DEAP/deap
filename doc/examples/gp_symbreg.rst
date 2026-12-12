@@ -17,7 +17,7 @@ individual's fitness.
 
 In this example, we use a classical distribution, the quartic polynomial
 :math:`(x^4 + x^3 + x^2 + x)`, a one-dimension distribution. *20* equidistant
-points are generated in the range [-1, 1], and are used to evaluate the
+points from -1.0 to 0.9 in steps of 0.1 are used to evaluate the
 fitness.
 
 
@@ -30,11 +30,12 @@ the evolution can succeed. In this problem, we use a classical set of
 primitives, which are basic arithmetic functions :
 
 .. literalinclude:: /../examples/gp/symbreg.py
-   :lines: 29-43
+   :start-at: import operator
+   :end-before: pset.renameArguments
 
 The redefinition of the division is made to protect it against a zero
 division error (which would crash the program). The other functions are
-simply a mapping from the Python :mod:`operator` module. The number following
+from the Python :mod:`operator` and :mod:`math` modules. The number following
 the function is the *arity* of the primitive, that is the number of entries
 it takes.
 
@@ -51,7 +52,8 @@ inputs are named "ARGx", where "x" is a number, but you can easily rename
 them :
 
 .. literalinclude:: /../examples/gp/symbreg.py
-   :lines: 44
+   :start-at: pset.renameArguments
+   :end-at: pset.renameArguments
 
 Creator
 =======
@@ -61,7 +63,8 @@ types : an individual containing the genotype and a fitness. We can easily
 create them with the creator :
 
 .. literalinclude:: /../examples/gp/symbreg.py
-   :lines: 46-47
+   :start-at: creator.create("FitnessMin"
+   :end-at: creator.create("Individual"
 
 The first line creates the fitness object (this is a minimization problem, so
 the weight is negative). The `weights` argument must be an iterable of
@@ -81,7 +84,8 @@ Now, we want to register some parameters specific to the evolution process.
 In DEAP, this is done through the toolbox :
 
 .. literalinclude:: /../examples/gp/symbreg.py
-   :lines: 49-70
+   :start-at: toolbox = base.Toolbox()
+   :end-before: def evalSymbReg
 
 First, a toolbox instance is created (in some problem types like coevolution,
 you may consider creating more than one toolbox). Then, we can register any
@@ -110,8 +114,14 @@ the MSE (Mean Squared Error), which is returned as the fitness of the individual
     the selection and stats functions relies on the fact that the fitness is
     always an iterable.
 
-Afterwards, we register the evaluation function. We also choose the selection
-method (a tournament of size 3), the mate method (one point crossover with
+Afterwards, we register the evaluation function.
+
+.. literalinclude:: /../examples/gp/symbreg.py
+   :start-at: toolbox.register("evaluate"
+   :end-at: toolbox.decorate("mutate"
+
+We also choose the selection method (a tournament of size 3), the mate
+method (one point crossover with
 uniform probability over all the nodes), and the mutation method (a uniform
 probability mutation which may append a new full sub-tree to a node).
 
@@ -134,8 +144,10 @@ this case, we want to compute the mean, standard deviation, minimum, and
 maximum of both the individuals fitness and size. For that we'll use a
 :class:`~deap.tools.MultiStatistics` object.
 
-	.. literalinclude:: /../examples/gp/symbreg.py
-	   :lines: 78-84
+.. literalinclude:: /../examples/gp/symbreg.py
+   :start-at: stats_fit =
+   :end-at: mstats.register("max"
+   :dedent: 4
 
 Note that a simple :class:`~deap.tools.Statistics` object can be used, as in
 previous examples when statistics over a single key are desired.
@@ -149,11 +161,18 @@ creating the population and then calling a complete algorithm. In this case,
 we'll use :func:`~deap.algorithms.eaSimple`.
 
 .. literalinclude:: /../examples/gp/symbreg.py
-   :lines: 75,76,86-87
-
+   :start-at: random.seed(
+   :end-at: hof = tools.HallOfFame
+   :dedent: 4
 
 The hall of fame is a specific structure which contains the *n* best
-individuals (here, the best one only).
+individuals (here, the best one only). We pass it to the algorithm together
+with the statistics object defined above.
+
+.. literalinclude:: /../examples/gp/symbreg.py
+   :start-at: pop, log = algorithms.eaSimple
+   :end-at: halloffame=hof
+   :dedent: 4
 
 The complete :example:`gp/symbreg`.
 
