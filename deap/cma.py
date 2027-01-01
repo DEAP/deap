@@ -744,7 +744,7 @@ class StrategyActiveOnePlusLambda(object):
             self.parent = copy.deepcopy(individual)
             self.ancestors_fitness.append(copy.deepcopy(individual.fitness))
             if len(self.ancestors_fitness) > 5:
-                self.ancestors_fitness.pop()
+                self.ancestors_fitness.pop(0)
 
             # Must guard if pc is all 0 to prevent w_norm_sqrd to be 0
             if self.psucc < self.pthresh or numpy.allclose(self.pc, 0):
