@@ -120,6 +120,7 @@ class MovingPeaks:
         pfunc = sc.get("pfunc")
         npeaks = sc.get("npeaks")
         self.dim = dim
+        self.random = random
 
         self.minpeaks, self.maxpeaks = None, None
         if hasattr(npeaks, "__getitem__"):
@@ -128,15 +129,16 @@ class MovingPeaks:
 
         try:
             if len(pfunc) == npeaks:
-                self.peaks_function = pfunc
-            else:
+                self.peaks_function = list(pfunc)
+            elif len(pfunc) > npeaks:
                 self.peaks_function = self.random.sample(pfunc, npeaks)
+            else:
+                self.peaks_function = [self.random.choice(pfunc) for _ in range(npeaks)]
             self.pfunc_pool = tuple(pfunc)
         except TypeError:
             self.peaks_function = list(itertools.repeat(pfunc, npeaks))
             self.pfunc_pool = (pfunc,)
 
-        self.random = random
         self.basis_function = sc.get("bfunc")
 
         self.min_coord = sc.get("min_coord")
@@ -157,12 +159,12 @@ class MovingPeaks:
 
         self.peaks_position = [[self.random.uniform(self.min_coord, self.max_coord) for _ in range(dim)] for _ in range(npeaks)]
 
-        if uniform_height != 0:
+        if uniform_height > 0:
             self.peaks_height = [uniform_height for _ in range(npeaks)]
         else:
             self.peaks_height = [self.random.uniform(self.min_height, self.max_height) for _ in range(npeaks)]
 
-        if uniform_width != 0:
+        if uniform_width > 0:
             self.peaks_width = [uniform_width for _ in range(npeaks)]
         else:
             self.peaks_width = [self.random.uniform(self.min_width, self.max_width) for _ in range(npeaks)]
