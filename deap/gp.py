@@ -1324,6 +1324,9 @@ def cxSemantic(ind1, ind2, gen_func=genGrow, pset=None, min=2, max=6):
 
     tr = gen_func(pset, min, max)
     tr.insert(0, pset.mapping['lf'])
+    ind1_orig = list(ind1)
+    ind2_orig = list(ind2)
+
     new_ind1 = ind1
     new_ind1.insert(0, pset.mapping["mul"])
     new_ind1.insert(0, pset.mapping["add"])
@@ -1332,7 +1335,7 @@ def cxSemantic(ind1, ind2, gen_func=genGrow, pset=None, min=2, max=6):
     new_ind1.append(pset.mapping["sub"])
     new_ind1.append(Terminal(1.0, False, object))
     new_ind1.extend(tr)
-    new_ind1.extend(ind2)
+    new_ind1.extend(ind2_orig)
 
     new_ind2 = ind2
     new_ind2.insert(0, pset.mapping["mul"])
@@ -1342,7 +1345,7 @@ def cxSemantic(ind1, ind2, gen_func=genGrow, pset=None, min=2, max=6):
     new_ind2.append(pset.mapping["sub"])
     new_ind2.append(Terminal(1.0, False, object))
     new_ind2.extend(tr)
-    new_ind2.extend(ind1)
+    new_ind2.extend(ind1_orig)
 
     return new_ind1, new_ind2
 
