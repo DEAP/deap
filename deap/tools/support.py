@@ -1,5 +1,5 @@
 from bisect import bisect_right
-from collections import defaultdict
+from collections import defaultdict, deque
 from copy import deepcopy
 from functools import partial
 from itertools import chain
@@ -130,20 +130,23 @@ class History(object):
         """
         gtree = {}
         visited = set()     # Adds memory to the breadth first search
+        queue = deque([(individual.history_index, 0)])
+        visited.add(individual.history_index)
 
-        def genealogy(index, depth):
+        while queue:
+            index, depth = queue.popleft()
             if index not in self.genealogy_tree:
-                return
+                continue
             depth += 1
             if depth > max_depth:
-                return
+                continue
             parent_indices = self.genealogy_tree[index]
             gtree[index] = parent_indices
             for ind in parent_indices:
                 if ind not in visited:
-                    genealogy(ind, depth)
-                visited.add(ind)
-        genealogy(individual.history_index, 0)
+                    visited.add(ind)
+                    queue.append((ind, depth))
+
         return gtree
 
 
