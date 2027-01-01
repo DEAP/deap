@@ -629,10 +629,14 @@ def associate_to_niche(fitnesses, reference_points, best_point, intercepts):
 
     # Each individual can be associated independently. Keep all references
     # together so that argmin still breaks ties in reference-point order.
+    fn = numpy.ascontiguousarray(fn)
     block_size = max(1, _NICHING_BLOCK_ELEMENTS // max(1, reference_points.size))
     norm = numpy.linalg.norm(reference_points, axis=1)
+    # Match the reduction order of the original row-major repeated points,
+    # even for column-major reference directions with equal distances.
+    reference_points = numpy.ascontiguousarray(reference_points)
     niches = numpy.empty(len(fn), dtype=numpy.intp)
-    distances = numpy.empty(len(fn), dtype=numpy.result_type(fn, reference_points))
+    distances = numpy.empty(len(fn), dtype=numpy.result_type(fn, reference_points, norm))
     for start in range(0, len(fn), block_size):
         block = slice(start, start + block_size)
         points = fn[block, numpy.newaxis, :]
