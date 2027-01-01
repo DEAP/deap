@@ -719,8 +719,10 @@ def selSPEA2(individuals, k):
        strength Pareto evolutionary algorithm", 2001.
     """
     N = len(individuals)
+    if N == 0 or k <= 0:
+        return []
     M = len(individuals[0].fitness.values)
-    K = math.sqrt(N)
+    K = int(math.sqrt(N))
     strength_fits = [0] * N
     fits = [0] * N
     dominating_inds = [list() for i in range(N)]
@@ -742,18 +744,23 @@ def selSPEA2(individuals, k):
     chosen_indices = [i for i in range(N) if fits[i] < 1]
 
     if len(chosen_indices) < k:     # The archive is too small
-        for i in range(N):
-            distances = [0.0] * N
-            for j in range(i + 1, N):
-                dist = 0.0
-                for m in range(M):
-                    val = individuals[i].fitness.values[m] - \
-                        individuals[j].fitness.values[m]
-                    dist += val * val
-                distances[j] = dist
-            kth_dist = _randomizedSelect(distances, 0, N - 1, K)
-            density = 1.0 / (kth_dist + 2.0)
-            fits[i] += density
+        if N > 1:
+            distances = [[0.0] * N for _ in range(N)]
+            for i in range(N):
+                for j in range(i + 1, N):
+                    dist = 0.0
+                    for m in range(M):
+                        val = individuals[i].fitness.values[m] - \
+                            individuals[j].fitness.values[m]
+                        dist += val * val
+                    distances[i][j] = dist
+                    distances[j][i] = dist
+                distances[i][i] = -1
+
+            for i in range(N):
+                kth_dist = _randomizedSelect(distances[i], 0, N - 1, K + 1)
+                density = 1.0 / (kth_dist + 2.0)
+                fits[i] += density
 
         next_indices = [(fits[i], i) for i in range(N)
                         if i not in chosen_indices]
@@ -829,7 +836,7 @@ def _randomizedSelect(array, begin, end, i):
         return array[begin]
     q = _randomizedPartition(array, begin, end)
     k = q - begin + 1
-    if i < k:
+    if i <= k:
         return _randomizedSelect(array, begin, q, i)
     else:
         return _randomizedSelect(array, q + 1, end, i - k)
