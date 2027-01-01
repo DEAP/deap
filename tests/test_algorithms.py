@@ -197,6 +197,29 @@ def test_mo_cma_es(setup_teardown_multi_obj_numpy):
     assert hv > HV_THRESHOLD, "Hypervolume is lower than expected %f < %f" % (hv, HV_THRESHOLD)
 
 
+def test_niche_association_in_blocks(monkeypatch):
+    from deap.tools import emo
+
+    # Two rows per block and one in the last block. Duplicate directions
+    # and the origin must still choose the first closest reference point.
+    refs = numpy.array([[1., 0.], [0., 1.], [1., 0.]])
+    points = numpy.array([[4., 2.], [0., 0.], [3., 3.], [2., 4.], [0., 1.]])
+    monkeypatch.setattr(emo, "_NICHING_BLOCK_ELEMENTS", 12, raising=False)
+    norm = numpy.linalg.norm
+    sizes = []
+
+    def record_norm(array, *args, **kwargs):
+        if array.ndim == 3:
+            sizes.append(array.shape[0])
+        return norm(array, *args, **kwargs)
+
+    monkeypatch.setattr(numpy.linalg, "norm", record_norm)
+    niches, distances = emo.associate_to_niche(points, refs, numpy.zeros(2), numpy.ones(2))
+    numpy.testing.assert_array_equal(niches, [0, 0, 0, 1, 1])
+    numpy.testing.assert_allclose(distances, [2., 0., 3., 2., 0.])
+    assert max(sizes) <= 2
+
+
 def test_nsga3(setup_teardown_multi_obj):
     NDIM = 5
     BOUND_LOW, BOUND_UP = 0.0, 1.0

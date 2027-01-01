@@ -617,23 +617,33 @@ def find_intercepts(extreme_points, best_point, current_worst, front_worst):
     return intercepts
 
 
+# Target at most 8 MiB per float64 projection array, or one row if larger.
+_NICHING_BLOCK_ELEMENTS = 1 << 20
+
+
 def associate_to_niche(fitnesses, reference_points, best_point, intercepts):
     """Associates individuals to reference points and calculates niche number.
     Corresponds to Algorithm 3 of Deb & Jain (2014)."""
     # Normalize by ideal point and intercepts
     fn = (fitnesses - best_point) / (intercepts - best_point + numpy.finfo(float).eps)
 
-    # Create distance matrix
-    fn = numpy.repeat(numpy.expand_dims(fn, axis=1), len(reference_points), axis=1)
+    # Each individual can be associated independently. Keep all references
+    # together so that argmin still breaks ties in reference-point order.
+    block_size = max(1, _NICHING_BLOCK_ELEMENTS // max(1, reference_points.size))
     norm = numpy.linalg.norm(reference_points, axis=1)
+    niches = numpy.empty(len(fn), dtype=numpy.intp)
+    distances = numpy.empty(len(fn), dtype=numpy.result_type(fn, reference_points))
+    for start in range(0, len(fn), block_size):
+        block = slice(start, start + block_size)
+        points = fn[block, numpy.newaxis, :]
+        lengths = numpy.sum(points * reference_points, axis=2) / norm
+        projections = lengths[:, :, numpy.newaxis] * reference_points
+        projections /= norm[:, numpy.newaxis]
+        projections -= points
+        d = numpy.linalg.norm(projections, axis=2)
+        niches[block] = numpy.argmin(d, axis=1)
+        distances[block] = d[numpy.arange(len(points)), niches[block]]
 
-    distances = numpy.sum(fn * reference_points, axis=2) / norm.reshape(1, -1)
-    distances = distances[:, :, numpy.newaxis] * reference_points[numpy.newaxis, :, :] / norm[numpy.newaxis, :, numpy.newaxis]
-    distances = numpy.linalg.norm(distances - fn, axis=2)
-
-    # Retrieve min distance niche index
-    niches = numpy.argmin(distances, axis=1)
-    distances = distances[list(range(niches.shape[0])), niches]
     return niches, distances
 
 
