@@ -23,9 +23,11 @@ def _make_pop(points):
 
 
 def test_spea2_density_order_invariant_and_prefers_isolated():
-    # P0=(0, 10) dominates both D0=(0.1, 10.1) and D1=(50.0, 10.05).
-    # P1=(100, 0) dominates neither D0 nor D1.
-    # D0 and D1 are mutually non-dominated and share identical raw fitness R=1,
+    # Raw fitness R(i) is the sum of strengths S(j) of all dominators j of i
+    # (where S(j) is the number of individuals dominated by j).
+    # P0=(0, 10) dominates both D0=(0.1, 10.1) and D1=(50.0, 10.05) (S(P0)=2),
+    # while P1=(100, 0) dominates neither.
+    # D0 and D1 are mutually non-dominated and share identical raw fitness R=2,
     # but D0 is right next to P0 (dist ~ 0.14) while D1 is isolated (dist ~ 50).
     p0 = (0.0, 10.0)
     p1 = (100.0, 0.0)
@@ -48,20 +50,20 @@ def test_spea2_density_order_invariant_and_prefers_isolated():
 
 
 def test_spea2_density_last_element_not_penalized():
-    # 9 points with N=9 (K=3): two non-dominated points plus filler points and
-    # two dominated candidates with equal raw fitness R=1 (one crowded near P0,
-    # one isolated). Putting D_crowded at the final index previously gave it
-    # all-zero distances, causing selSPEA2 to drop D_isolated.
+    # 9 points with N=9 (K=3): two non-dominated points, five dominated fillers,
+    # and two candidates dominated only by P0 (S(P0)=7), giving both raw fitness R=7.
+    # Putting D_crowded at the final index previously gave it all-zero distances,
+    # causing selSPEA2 to drop D_isolated.
     pts_9 = [
-        (0.0, 10.0),      # P0 (non-dominated)
-        (100.0, 0.0),     # P1 (non-dominated)
-        (50.0, 10.05),    # D_isolated: dominated only by P0 (R=1)
-        (10.0, 20.0),     # filler: dominated by P0 and P1 (R=2)
-        (20.0, 20.0),     # filler: dominated by P0 and P1 (R=2)
-        (30.0, 20.0),     # filler: dominated by P0 and P1 (R=2)
-        (40.0, 20.0),     # filler: dominated by P0 and P1 (R=2)
-        (60.0, 20.0),     # filler: dominated by P0 and P1 (R=2)
-        (0.1, 10.1),      # D_crowded at LAST index: dominated only by P0 (R=1)
+        (0.0, 10.0),      # P0 (non-dominated, S=7, R=0)
+        (100.0, 0.0),     # P1 (non-dominated, S=0, R=0)
+        (50.0, 10.05),    # D_isolated: dominated by P0 (R=7)
+        (10.0, 20.0),     # filler: dominated by P0, D_crowded (R=12)
+        (20.0, 20.0),     # filler: dominated by P0, D_crowded, (10,20) (R=16)
+        (30.0, 20.0),     # filler: dominated by P0, D_crowded, (10..20,20) (R=19)
+        (40.0, 20.0),     # filler: dominated by P0, D_crowded, (10..30,20) (R=21)
+        (60.0, 20.0),     # filler: dominated by P0, D_crowded, D_isolated, (10..40,20) (R=23)
+        (0.1, 10.1),      # D_crowded at LAST index: dominated by P0 (R=7)
     ]
     sel_fwd = {ind.fitness.values for ind in tools.selSPEA2(_make_pop(pts_9), 3)}
     sel_rev = {ind.fitness.values for ind in tools.selSPEA2(_make_pop(list(reversed(pts_9))), 3)}
